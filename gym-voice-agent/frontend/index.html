@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PowerFit Gym — AI Receptionist</title>
+    <script type="module">
+        import Vapi from 'https://esm.sh/@vapi-ai/web@2.5.2';
+        window.Vapi = Vapi;
+        window.vapiReady = true;
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f0f0f;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 480px;
+            width: 90%;
+        }
+
+        .logo {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #f97316;
+            margin-bottom: 6px;
+            letter-spacing: -1px;
+        }
+
+        .tagline {
+            color: #888;
+            font-size: 0.95rem;
+            margin-bottom: 48px;
+        }
+
+        /* Orb */
+        .orb-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 40px;
+        }
+
+        .orb {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #f97316, #b45309);
+            box-shadow: 0 0 40px rgba(249, 115, 22, 0.3);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            position: relative;
+        }
+
+        .orb:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 60px rgba(249, 115, 22, 0.5);
+        }
+
+        .orb.active {
+            animation: pulse 1.5s infinite;
+            background: radial-gradient(circle at 35% 35%, #22c55e, #15803d);
+            box-shadow: 0 0 60px rgba(34, 197, 94, 0.5);
+        }
+
+        .orb.speaking {
+            animation: speaking 0.6s infinite alternate;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 40px rgba(34, 197, 94, 0.4);
+            }
+
+            50% {
+                box-shadow: 0 0 80px rgba(34, 197, 94, 0.8);
+            }
+        }
+
+        @keyframes speaking {
+            from {
+                transform: scale(1);
+            }
+
+            to {
+                transform: scale(1.08);
+            }
+        }
+
+        .status {
+            font-size: 1rem;
+            color: #aaa;
+            margin-bottom: 32px;
+            min-height: 24px;
+        }
+
+        .status.connected {
+            color: #22c55e;
+        }
+
+        .status.error {
+            color: #ef4444;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+
+        button {
+            padding: 12px 28px;
+            border-radius: 50px;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #btn-web-call {
+            background: #f97316;
+            color: #fff;
+        }
+
+        #btn-web-call:hover {
+            background: #ea6c0a;
+        }
+
+        #btn-web-call:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        #btn-end {
+            background: #ef4444;
+            color: #fff;
+            display: none;
+        }
+
+        #btn-end:hover {
+            background: #dc2626;
+        }
+
+        /* Phone call section */
+        .divider {
+            color: #444;
+            font-size: 0.8rem;
+            margin: 8px 0 24px;
+            letter-spacing: 2px;
+        }
+
+        .phone-section {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .phone-section h3 {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .phone-input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="tel"] {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            background: #111;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input[type="tel"]:focus {
+            border-color: #f97316;
+        }
+
+        #btn-call-phone {
+            background: #f97316;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        #btn-call-phone:hover {
+            background: #ea6c0a;
+        }
+
+        #btn-call-phone:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        /* Transcript */
+        .transcript-box {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            padding: 16px;
+            min-height: 80px;
+            max-height: 180px;
+            overflow-y: auto;
+            text-align: left;
+            font-size: 0.88rem;
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        .transcript-box p {
+            margin-bottom: 6px;
+        }
+
+        .transcript-box .agent {
+            color: #f97316;
+        }
+
+        .transcript-box .user {
+            color: #60a5fa;
+        }
+
+        .info-bar {
+            margin-top: 20px;
+            font-size: 0.75rem;
+            color: #555;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="logo">💪 PowerFit Gym</div>
+        <div class="tagline">AI Receptionist — Available 24/7</div>
+
+        <div class="orb-wrapper">
+            <div class="orb" id="orb">🎙️</div>
+        </div>
+
+        <div class="status" id="status">Click the orb or call the number below</div>
+
+        <div class="btn-row">
+            <button id="btn-web-call">Start Web Call</button>
+            <button id="btn-end">End Call</button>
+        </div>
+
+        <div class="divider">— OR CALL BY PHONE —</div>
+
+        <div class="phone-section">
+            <h3>📞 Call me on my phone</h3>
+            <div class="phone-input-row">
+                <input type="tel" id="phone-input" placeholder="+1 234 567 8900" />
+                <button id="btn-call-phone">Call Me</button>
+            </div>
+        </div>
+
+        <div class="transcript-box" id="transcript">
+            <p style="color:#555">Conversation will appear here...</p>
+        </div>
+
+        <div class="info-bar">Powered by Groq · ElevenLabs · Vapi</div>
+    </div>
+
+    <script>
+        const BACKEND = "http://localhost:8000";
+        const VAPI_PUBLIC_KEY = "f168ce08-723e-4500-8057-0d8105cb464b";
+
+        // create ONE instance at startup and reuse it
+        let vapiInstance = null;
+        let callActive = false;
+
+        function getVapi() {
+            if (!vapiInstance) {
+                vapiInstance = new window.Vapi(VAPI_PUBLIC_KEY);
+
+                vapiInstance.on("call-start", () => {
+                    callActive = true;
+                    orb.classList.add("active");
+                    setStatus("Connected — Alex is listening...", "connected");
+                    btnWebCall.style.display = "none";
+                    btnEnd.style.display = "inline-block";
+                });
+
+                vapiInstance.on("call-end", () => {
+                    callActive = false;
+                    orb.classList.remove("active", "speaking");
+                    setStatus("Call ended. Click orb to call again.");
+                    btnWebCall.style.display = "inline-block";
+                    btnEnd.style.display = "none";
+                });
+
+                vapiInstance.on("speech-start", () => orb.classList.add("speaking"));
+                vapiInstance.on("speech-end", () => orb.classList.remove("speaking"));
+
+                vapiInstance.on("message", (msg) => {
+                    if (msg.type === "transcript") {
+                        if (msg.role === "assistant") addTranscript("agent", msg.transcript);
+                        if (msg.role === "user") addTranscript("user", msg.transcript);
+                    }
+                });
+
+                vapiInstance.on("error", (e) => {
+                    console.error("Vapi error:", e);
+                    if (!callActive) {
+                        setStatus("Error connecting, please try again.", "error");
+                        btnWebCall.style.display = "inline-block";
+                        btnEnd.style.display = "none";
+                    }
+                });
+            }
+            return vapiInstance;
+        }
+
+        const orb = document.getElementById("orb");
+        const status = document.getElementById("status");
+        const btnWebCall = document.getElementById("btn-web-call");
+        const btnEnd = document.getElementById("btn-end");
+        const transcript = document.getElementById("transcript");
+        const phoneInput = document.getElementById("phone-input");
+        const btnCallPhone = document.getElementById("btn-call-phone");
+
+        function setStatus(msg, cls = "") {
+            status.textContent = msg;
+            status.className = "status " + cls;
+        }
+
+        function addTranscript(role, text) {
+            const p = document.createElement("p");
+            p.className = role;
+            p.textContent = (role === "agent" ? "🤖 Alex: " : "👤 You: ") + text;
+            if (transcript.querySelector("p[style]")) transcript.innerHTML = "";
+            transcript.appendChild(p);
+            transcript.scrollTop = transcript.scrollHeight;
+        }
+
+        // Web call via Vapi SDK
+        async function startWebCall() {
+            try {
+                if (!window.Vapi || !window.vapiReady) {
+                    setStatus("SDK still loading, try again in a second...", "error");
+                    return;
+                }
+
+                setStatus("Connecting...");
+                const vapi = getVapi();
+
+                await vapi.start({
+                    model: {
+                        provider: "groq",
+                        model: "llama-3.1-8b-instant",
+                        messages: [{
+                            role: "system",
+                            content: `You are Alex, a friendly AI receptionist for PowerFit Gym. Keep responses short and conversational. Gym hours: Mon-Fri 5am-11pm, Sat-Sun 7am-9pm. Plans: Basic $29/mo, Standard $49/mo, Premium $79/mo. Classes: Yoga, HIIT, Spin, Zumba. Always be warm and helpful.`
+                        }]
+                    },
+                    voice: {
+                        provider: "11labs",
+                        voiceId: "wWWn96OtTHu1sn8SRGEr"
+                    },
+                    firstMessage: "Hey! Welcome to PowerFit Gym, I'm Alex your AI assistant. How can I help you today?"
+                });
+
+            } catch (err) {
+                setStatus("Failed to start: " + err.message, "error");
+            }
+        }
+
+        function endCall() {
+            if (vapiInstance) {
+                try { vapiInstance.stop(); } catch (e) { console.warn(e); }
+                // don't null out — reuse the same instance next call
+            }
+            callActive = false;
+            orb.classList.remove("active", "speaking");
+            setStatus("Call ended. Click orb to call again.");
+            btnWebCall.style.display = "inline-block";
+            btnEnd.style.display = "none";
+        }
+
+        // Outbound phone call via backend
+        async function callPhone() {
+            const number = phoneInput.value.trim();
+            if (!number) return alert("Enter a phone number first");
+
+            btnCallPhone.disabled = true;
+            btnCallPhone.textContent = "Calling...";
+
+            try {
+                const res = await fetch(`${BACKEND}/start-call`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ phone_number: number })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    setStatus("📞 Calling " + number + "...", "connected");
+                    addTranscript("agent", "Outbound call initiated to " + number);
+                } else {
+                    setStatus("Call failed: " + (data.message || JSON.stringify(data)), "error");
+                }
+            } catch (err) {
+                setStatus("Error: " + err.message, "error");
+            } finally {
+                btnCallPhone.disabled = false;
+                btnCallPhone.textContent = "Call Me";
+            }
+        }
+
+        orb.addEventListener("click", () => {
+            if (!callActive) startWebCall();
+        });
+
+        btnWebCall.addEventListener("click", startWebCall);
+        btnEnd.addEventListener("click", endCall);
+        btnCallPhone.addEventListener("click", callPhone);
+    </script>
+</body>
+
+</html>
